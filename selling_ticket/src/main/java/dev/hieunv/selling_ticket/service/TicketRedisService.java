@@ -1,12 +1,15 @@
 package dev.hieunv.selling_ticket.service;
 
+import dev.hieunv.selling_ticket.dto.StreamHealthResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.connection.stream.PendingMessagesSummary;
 import org.springframework.data.redis.connection.stream.ReadOffset;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Slf4j
@@ -87,6 +90,18 @@ public class TicketRedisService {
     public long getRemainingStock(String eventId) {
         String value = redisTemplate.opsForValue().get(stockKey(eventId));
         return value != null ? Long.parseLong(value) : -1L;
+    }
+
+    public StreamHealthResponse getStreamHealth() {
+        Long streamLength = redisTemplate.opsForStream().size(ORDER_STREAM_KEY);
+        Long dlqLength = redisTemplate.opsForStream().size(ORDER_DLQ_KEY);
+        PendingMessagesSummary pending = redisTemplate.opsForStream().pending(ORDER_STREAM_KEY, ORDER_GROUP_NAME);
+        return new StreamHealthResponse(
+                streamLength != null ? streamLength : 0L,
+                pending != null ? pending.getTotalPendingMessages() : 0L,
+                pending != null ? pending.getPendingMessagesPerConsumer() : Map.of(),
+                dlqLength != null ? dlqLength : 0L
+        );
     }
 
     private String stockKey(String eventId) {

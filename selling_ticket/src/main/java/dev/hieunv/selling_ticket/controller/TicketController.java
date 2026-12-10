@@ -2,7 +2,9 @@ package dev.hieunv.selling_ticket.controller;
 
 import dev.hieunv.selling_ticket.dto.BuyTicketRequest;
 import dev.hieunv.selling_ticket.dto.BuyTicketResponse;
+import dev.hieunv.selling_ticket.dto.StreamHealthResponse;
 import dev.hieunv.selling_ticket.dto.TicketStatsResponse;
+import dev.hieunv.selling_ticket.service.TicketRedisService;
 import dev.hieunv.selling_ticket.service.TicketService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TicketController {
 
     private final TicketService ticketService;
+    private final TicketRedisService ticketRedisService;
 
     @PostMapping("/init")
     public ResponseEntity<String> init(@RequestParam String eventId, @RequestParam int stock) {
@@ -46,6 +49,11 @@ public class TicketController {
         log.debug("POST /api/tickets/buy eventId={} userId={} -> {} ({})",
                 request.eventId(), request.userId(), status.value(), response.status());
         return ResponseEntity.status(status).body(response);
+    }
+
+    @GetMapping("/stream-health")
+    public ResponseEntity<StreamHealthResponse> streamHealth() {
+        return ResponseEntity.ok(ticketRedisService.getStreamHealth());
     }
 
     @GetMapping("/stats")

@@ -187,8 +187,9 @@ public class TicketStreamWorker implements SmartLifecycle {
                     break;
                 }
             }
-            log.info("[{}] Worker exited", consumerName);
         }
+        log.info("[{}] Worker exited", consumerName);
+
     }
 
     private void processBatch(String consumerName, List<MapRecord<String, Object, Object>> records) {

@@ -5,8 +5,8 @@ import aiohttp
 
 BASE_URL = "http://localhost:8080/api/tickets"
 EVENT_ID = "concert-02"
-INITIAL_STOCK = 500
-TOTAL_REQUESTS = 500
+INITIAL_STOCK = 100000
+TOTAL_REQUESTS = 100_000
 CONCURRENCY = 300
 
 
@@ -47,16 +47,19 @@ async def main():
         # 3. Doi worker ghi xong cac batch cuoi xuong Postgres va doi soat
         flush_start = time.perf_counter()
         server_stats = {}
-        for _ in range(50):
+        for _ in range(600):
             async with session.get(f"{BASE_URL}/stats", params={"eventId": EVENT_ID}) as r:
                 server_stats = await r.json()
             if server_stats.get("consistent"):
                 break
-            await asyncio.sleep(0.2)
-        flush_elapsed = time.perf_counter() - flush_start
+            await asyncio.sleep(0.1)
+        flush_end = time.perf_counter()
+        flush_elapsed = flush_end - flush_start
+        total_e2e = flush_end - start
 
-    print(f"\nDone {TOTAL_REQUESTS:,} reqs in {elapsed:.2f}s ({TOTAL_REQUESTS / elapsed:,.0f} RPS)")
-    print(f"Worker flush time: {flush_elapsed:.2f}s")
+    print(f"\nAPI + Redis : {TOTAL_REQUESTS:,} reqs in {elapsed:.2f}s ({TOTAL_REQUESTS / elapsed:,.0f} RPS)")
+    print(f"Worker tail : {flush_elapsed:.2f}s")
+    print(f"End-to-End  : {INITIAL_STOCK:,} tickets in {total_e2e:.2f}s ({INITIAL_STOCK / total_e2e:,.0f} tickets/s)")
     print("HTTP Statuses:", dict(stats))
     print("Server Stats:", server_stats)
 
