@@ -1,5 +1,6 @@
 package dev.hieunv.ssenotification.security;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,6 +23,10 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // complete() trên SseEmitter gây ra 1 lượt ASYNC dispatch đi lại qua filter chain.
+                        // JwtAuthFilter bỏ qua async dispatch + STATELESS không lưu context => bị 401 sau khi
+                        // response đã commit, stream bị cắt ngang thay vì đóng sạch. Request gốc đã được auth rồi.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/sse/subscribe").authenticated()
                         .anyRequest().permitAll()
                 )

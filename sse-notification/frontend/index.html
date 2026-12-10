@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSE Tester</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">SSE Notification Tester</div>
+  <div class="meta">
+    <span>user <b id="user"></b></span>
+    <span>tab <code id="tab-id"></code></span>
+    <span class="modes">
+      <a id="mode-shared" href="#">shared</a>
+      <a id="mode-solo" href="#">solo</a>
+    </span>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card status">
+    <h2>Kết nối</h2>
+    <div class="row">
+      <span id="role" class="badge"></span>
+      <span id="state" class="badge"></span>
+      <span id="stall-flag" class="badge warn" hidden>STALL (giả lập)</span>
+    </div>
+    <p id="state-detail" class="detail"></p>
+
+    <div class="watchdog">
+      <div class="watchdog-label">
+        <span>Watchdog: im lặng <b id="silence">–</b></span>
+        <span>timeout <b id="watchdog-limit"></b></span>
+      </div>
+      <div class="bar"><div id="watchdog-fill" class="fill"></div></div>
+    </div>
+
+    <dl class="stats">
+      <div><dt>Last-Event-ID</dt><dd id="last-id">–</dd></div>
+      <div><dt>Reconnects</dt><dd id="reconnects">0</dd></div>
+      <div><dt>Tabs đang mở</dt><dd id="tabs">1</dd></div>
+      <div><dt>Notifications</dt><dd id="count">0</dd></div>
+    </dl>
+  </section>
+
+  <section class="card actions">
+    <h2>Thao tác test</h2>
+    <form id="notify-form" class="notify">
+      <input id="notify-input" placeholder="Nội dung notification" value="Hello SSE" />
+      <button type="submit">Gửi</button>
+    </form>
+    <div class="buttons">
+      <button id="btn-burst">Gửi 5 cái liên tiếp</button>
+      <button id="btn-disconnect">Server ngắt kết nối</button>
+      <button id="btn-stall">Giả lập treo (stall)</button>
+      <button id="btn-reconnect">Reconnect ngay</button>
+      <button id="btn-new-tab">Mở thêm tab</button>
+      <button id="btn-clear" class="ghost">Xoá log</button>
+    </div>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <section class="card">
+    <h2>Notifications</h2>
+    <ul id="notifications" class="list"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Timeline</h2>
+    <ul id="timeline" class="list mono"></ul>
+  </section>
+</main>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

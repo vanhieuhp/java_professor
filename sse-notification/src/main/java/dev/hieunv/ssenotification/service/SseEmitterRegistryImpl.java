@@ -54,16 +54,26 @@ public class SseEmitterRegistryImpl implements SseEmitterRegistry, MessageListen
         heartbeatScheduler.shutdownNow();
     }
 
+    // scheduleAtFixedRate âm thầm huỷ task vĩnh viễn nếu 1 lượt chạy ném exception ra ngoài
+    // => phải chặn mọi Throwable, kể cả từ completeWithError() trong catch, để heartbeat không bao giờ chết.
     private void sendHeartbeats() {
-        for (Map.Entry<String, CopyOnWriteArrayList<SseEmitter>> entry : emitters.entrySet()) {
-            for (SseEmitter emitter : entry.getValue()) {
-                try {
-                    emitter.send(SseEmitter.event().comment("ping"));
-                } catch (Exception e) {
-                    log.warn("[{}] heartbeat failed, completing emitter with error: {}", entry.getKey(), e.getMessage());
-                    emitter.completeWithError(e);
+        try {
+            for (Map.Entry<String, CopyOnWriteArrayList<SseEmitter>> entry : emitters.entrySet()) {
+                for (SseEmitter emitter : entry.getValue()) {
+                    try {
+                        emitter.send(SseEmitter.event().comment("ping"));
+                    } catch (Throwable e) {
+                        log.warn("[{}] heartbeat failed, completing emitter with error: {}", entry.getKey(), e.getMessage());
+                        try {
+                            emitter.completeWithError(e);
+                        } catch (Throwable completeError) {
+                            log.warn("[{}] completeWithError failed: {}", entry.getKey(), completeError.toString());
+                        }
+                    }
                 }
             }
+        } catch (Throwable t) {
+            log.error("heartbeat round failed, will retry next round", t);
         }
     }
 
