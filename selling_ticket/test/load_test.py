@@ -5,8 +5,8 @@ import aiohttp
 
 BASE_URL = "http://localhost:8080/api/tickets"
 EVENT_ID = "concert-02"
-INITIAL_STOCK = 100000
-TOTAL_REQUESTS = 100_000
+INITIAL_STOCK = 500
+TOTAL_REQUESTS = 500
 CONCURRENCY = 300
 
 

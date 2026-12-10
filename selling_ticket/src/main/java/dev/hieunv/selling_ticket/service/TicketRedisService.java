@@ -1,13 +1,12 @@
 package dev.hieunv.selling_ticket.service;
 
-import java.util.Collections;
-import java.util.List;
-
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.stream.ReadOffset;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 @Slf4j
@@ -16,6 +15,7 @@ public class TicketRedisService {
     private static final String STOCK_KEY_PREFIX = "ticket:stock:";
     public static final String ORDER_STREAM_KEY = "ticket:orders:stream";
     public static final String ORDER_GROUP_NAME = "ticket-order-group";
+    public static final String ORDER_DLQ_KEY = "ticket:orders:dlq";
 
     private static final String RESERVE_AND_ENQUEUE_LUA = """
             local stock = tonumber(redis.call('GET', KEYS[1]) or '-1')
@@ -35,13 +35,13 @@ public class TicketRedisService {
 
     // Check and decrement stock in one Redis step to prevent overselling.
     private static final String RESERVE_LUA = """
-        local stock = tonumber(redis.call('GET', KEYS[1]) or '-1')
-        local qty = tonumber(ARGV[1])
-        if stock < qty then
-            return -1
-        end
-        return redis.call('DECRBY', KEYS[1], qty)
-        """;
+            local stock = tonumber(redis.call('GET', KEYS[1]) or '-1')
+            local qty = tonumber(ARGV[1])
+            if stock < qty then
+                return -1
+            end
+            return redis.call('DECRBY', KEYS[1], qty)
+            """;
 
     private final StringRedisTemplate redisTemplate;
     private final DefaultRedisScript<Long> reserveScript;
@@ -82,20 +82,6 @@ public class TicketRedisService {
         redisTemplate.opsForValue().set(stockKey(eventId), String.valueOf(stock));
         ensureConsumerGroup();
         log.info("Redis stock initialized: key={} stock={}", stockKey(eventId), stock);
-    }
-
-    public long reserveStock(String eventId, int quantity) {
-        Long remaining = redisTemplate.execute(
-            reserveScript,
-            Collections.singletonList(stockKey(eventId)),
-            String.valueOf(quantity)
-        );
-        return remaining != null ? remaining : -1L;
-    }
-
-    public void restoreStock(String eventId, int quantity) {
-        redisTemplate.opsForValue().increment(stockKey(eventId), quantity);
-        log.info("Redis stock restored: eventId={} +{}", eventId, quantity);
     }
 
     public long getRemainingStock(String eventId) {
